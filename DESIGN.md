@@ -1,6 +1,6 @@
 # Design: the per-visitor Kestrel sandbox
 
-demo.getkestrel.dev lets anyone open the real Kestrel editor, poke at the "Field Notes" sample publication, schedule a send, and read the public archive, without touching anything real and without any email leaving. This document records how, and why it is built this way. It was written against Kestrel v1.2.0 and last checked against v1.29.0; the file references below hold at that tag.
+demo.getkestrel.dev lets anyone open the real Kestrel editor, poke at the "Field Notes" sample publication, schedule a send, and read the public archive, without touching anything real and without any email leaving. This document records how, and why it is built this way. It was written against Kestrel v1.2.0 and last checked against v1.30.0; the file references below hold at that tag.
 
 ## Goals and non-goals
 
@@ -146,9 +146,9 @@ Why a patch set, over the two alternatives considered:
 - **A seam in Kestrel** (an exported `createHandler({ authenticate })`, briefly filed as kurtbruns/kestrel#471 and closed): general and tested upstream, but it would make Kestrel ship, document and maintain an extension point whose only consumer is this demo, which cuts against keeping Kestrel small for self-hosters.
 - **A full fork** (a `kestrel-demo` repo or long-lived branch): no build-time machinery, but every release becomes a merge in a second repo with its own history and CI, which is a lot of process for a few dozen changed lines.
 
-On the patched tree, Kestrel's own client specs, typecheck and CSS token check pass. Its worker specs that assert what the patches change on purpose fail there, and `scripts/kestrel-expected-failures.json` lists each one by file and full test name under the patch that causes it (119 of 2,202 at v1.29.0). The reasons, one per patch:
+On the patched tree, Kestrel's own client specs, typecheck and CSS token check pass. Its worker specs that assert what the patches change on purpose fail there, and `scripts/kestrel-expected-failures.json` lists each one by file and full test name under the patch that causes it (120 of 2,219 at v1.30.0). The reasons, one per patch:
 
-- **`0001-demo-auth`** (104): every request is the demo's one human principal, so a spec that expects a 401 without a credential (or the 400, 403 or 404 a route answers only after the gate let it through), the 503 for Access keys that can't be fetched or the `auth.refused` log line a refused Access sign-in writes (since v1.27.0), the dev or Access auth mode, or a named person or service token as who acted (whoami, a revision's author, an import's or a send's actor, an action log line, an MCP tool call, Resolve's audit note) gets the demo principal instead.
+- **`0001-demo-auth`** (105): every request is the demo's one human principal, so a spec that expects a 401 without a credential (or the 400, 403 or 404 a route answers only after the gate let it through), the 503 for Access keys that can't be fetched or the `auth.refused` log line a refused Access sign-in writes (since v1.27.0), the dev or Access auth mode, or a named person or service token as who acted (whoami, a revision's author, an import's or a send's actor, an action log line, an MCP tool call, Resolve's audit note) gets the demo principal instead.
 - **`0004-demo-chrome`** (13): the demo's split pill replaces Kestrel's dev pill on every page as served, in every mode, and links into `/dashboard` on purpose, so the specs that look for the dev pill, strip it to compare the archive page with the web version, or check that a deployed page names no path into `/dashboard` fail. So does the one that checks a post page leaves out the publication's website (since v1.29.0): it sets the website to `https://getkestrel.dev` and looks for that host anywhere in the page, where the pill's About Kestrel link names it. The bar it also checks is as Kestrel serves it.
 - **`0005-demo-import-limit`** (2): the sandbox caps an import at 1,000 rows whatever the budget says, so the specs that expect 10,000 when it says Workers Paid fail.
 
@@ -162,7 +162,7 @@ When Kestrel cuts a release: bump `.kestrel-version`, rebuild (which re-applies 
 
 ### The D1-compatible adapter
 
-`env.DB` is an object that implements the slice of the D1 API Kestrel uses, over the DO's synchronous `ctx.storage.sql`. Surveyed at v1.29.0:
+`env.DB` is an object that implements the slice of the D1 API Kestrel uses, over the DO's synchronous `ctx.storage.sql`. Surveyed at v1.30.0:
 
 - `prepare(sql)` (about 196 call sites), `bind(...values)`, `first()` and `first(column)`, `all()`, `run()`, and `batch(statements)` (32 sites, counting the `batch<T>(` form, in `db/imports`, `db/notifications`, `db/subscribers`, `db/sends`, `db/posts`, `db/seed`, `db/sending`, `send/schedule`, `send/remake`, `send/budget`, and since v1.23.0 `send/describe`, a two-SELECT read).
 - `raw()` and `exec()` appear only as pass-throughs in `send/budget.ts`'s metering wrapper. No call site uses them directly, and nothing uses `dump()` or `withSession()`. The adapter still implements `raw()` and `exec()` so the metering wrapper stays type-correct.
@@ -222,7 +222,7 @@ The chrome is one element on every surface: Kestrel's dev-only "Open dashboard" 
 
 ### Module-level state in Kestrel
 
-DOs of one class can share an isolate, so anything Kestrel keeps at module scope is shared across the sandboxes in that isolate, not per sandbox. At v1.29.0 that is:
+DOs of one class can share an isolate, so anything Kestrel keeps at module scope is shared across the sandboxes in that isolate, not per sandbox. At v1.30.0 that is:
 
 - `providers/fake.ts`: the in-memory `outbox` of every message "sent" and the `sentKeys` map, keyed by batch and address. Both grow without bound in a long-lived isolate.
 - `notify/fake.ts`: the notifications outbox, which grows the same way.

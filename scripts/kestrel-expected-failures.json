@@ -138,6 +138,7 @@
         "test/settings.spec.ts": [
           "settings API is gated like the rest of the authoring API 401s GET without a token",
           "settings API is gated like the rest of the authoring API 401s PUT without a token",
+          "email template (wired to the render path) gates the built-in templates as the rest of the admin surface",
           "publication logo gates the logo routes like the rest of admin"
         ],
         "test/subscriber_deliveries.spec.ts": [
