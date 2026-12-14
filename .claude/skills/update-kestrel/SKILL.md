@@ -99,8 +99,11 @@ Rerun until it exits 0, and put what changed in the list, and why, in the PR. Th
 A merge to `main` runs the deploy workflow, which ships to production when the repo variable `DEPLOY_ENABLED` is `true`. Every existing sandbox, seeded by the old release, is wiped and seeded fresh on its next request. Once the Deploy run is green:
 
 ```bash
-curl -s https://demo.getkestrel.dev/api/version   # reports the new tag
-jar=$(mktemp); curl -s -c "$jar" -b "$jar" 'https://demo.getkestrel.dev/api/posts?status=sent'   # a fresh sandbox lists the seeded posts
+jar=$(mktemp)
+curl -sL -c "$jar" -b "$jar" https://demo.getkestrel.dev/api/version   # reports the new tag
+curl -sL -c "$jar" -b "$jar" 'https://demo.getkestrel.dev/api/posts?status=sent'   # a fresh sandbox lists the seeded posts
 ```
+
+Both need the cookie jar and `-L`: a visitor's first request is answered with a 303 that sets the sandbox's cookie, so without them `curl` prints nothing, or the page that says cookies are off.
 
 Report the merged PR, the Deploy run, and both results.
